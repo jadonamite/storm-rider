@@ -1,0 +1,11 @@
+{
+  "name": "storm-rider",
+  "private": true,
+  "type": "module",
+  "description": "Storm risk for any place on Earth, from NOAA's GFS forecast and official warnings.",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test tests/*.test.js"
+  },
+  "engines": { "node": ">=20" }
+}

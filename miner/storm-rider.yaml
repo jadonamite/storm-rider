@@ -1,0 +1,117 @@
+version: "1"
+kind: miner
+slug: storm-rider
+protocol: generic
+name: Storm Rider (storm risk anywhere, from NOAA GFS and official warnings)
+description: >
+  Storm and severe-weather risk for any named place on Earth over the next hours (default 24,
+  up to 120): peak wind gust, rain total, thunderstorm signal and a 0 to 1 risk score with a grade
+  (low, moderate, high, severe). The forecast is read straight from NOAA's GFS 0.25 degree model
+  on NOMADS at the place's own grid point, not from a weather API wrapper. Official warnings that
+  cover the place raise the risk: the US National Weather Service, MeteoAlarm (38 European met
+  services) and GDACS tropical cyclone and flood alerts worldwide. Every answer is about the place
+  asked: the place is geocoded first, warnings are matched to it, and an unknown place gets no
+  numbers. The formula, model run, forecast steps and feeds read are in every answer.
+base_url: https://stormrider.namite.xyz
+
+docs:
+  repository: https://github.com/jadonamite/storm-rider
+
+auth:
+  type: none
+
+rate_limit_per_sec: 5
+cache_ttl_sec: 300
+circuit_threshold: 8
+circuit_cooldown_seconds: 30
+
+errors:
+  message_path: answer
+
+limitations:
+  - code: MAX_WINDOW_HOURS
+    message: window_hours is capped at 120 (the hourly part of the GFS run)
+    param: window_hours
+    property: value
+    value_num: 120
+    operator: lte
+  - code: WARNING_COVERAGE
+    message: >
+      Official warnings are read for the US and its territories (NWS), 38 European countries
+      (MeteoAlarm, matched by area name) and worldwide tropical cyclones and floods (GDACS).
+      Elsewhere the risk comes from the GFS forecast alone, and the answer says which feeds were read.
+
+endpoints:
+  - path: /alert
+    external_path: /v1/storm/alert
+    method: GET
+    description: >
+      Storm risk for a place over the next hours. Example: location=Miami, Florida and
+      window_hours=24, or query=Is there a hurricane warning in effect for Miami, Florida right now?
+    intents: [STORM_ALERT_GENERAL]
+    params:
+      query:
+        required:
+          - name: location
+            type: string
+            intents: ["*"]
+            description: A city, region or "lat,lon". A whole question also works; the place is read from it.
+        optional:
+          - name: window_hours
+            type: integer
+            intents: ["*"]
+            description: Hours ahead to assess, 1 to 120 (default 24, or read from the question).
+          - name: query
+            type: string
+            intents: ["*"]
+            description: The question in plain language, used when location is not given.
+
+input_schema:
+  type: object
+  required: [location]
+  properties:
+    location:
+      type: string
+      maxLength: 256
+      description: A city, region or "lat,lon", for example "Miami, Florida".
+    window_hours:
+      type: integer
+      minimum: 1
+      maximum: 120
+      description: Hours ahead to assess (default 24).
+
+output_schema:
+  type: object
+  required: [location, risk_score, risk_level, peak_gust_kmh, precipitation_mm, window, answer]
+  properties:
+    location: { type: [string, "null"], description: The place assessed, as geocoded. }
+    risk_score: { type: [number, "null"], description: 0 to 1. }
+    risk_level: { type: [string, "null"], enum: [low, moderate, high, severe, null] }
+    peak_gust_kmh: { type: [number, "null"] }
+    precipitation_mm: { type: [number, "null"], description: Rain total over the window. }
+    window: { type: [string, "null"] }
+    answer: { type: string, description: One paragraph that answers the question. }
+    confidence: { type: number }
+    alerts: { type: array, items: { type: object } }
+    sources: { type: array, items: { type: object } }
+
+intent_mapping:
+  STORM_ALERT_GENERAL:
+    endpoint: /alert
+    input:
+      location: { from: location, how: "The place named; the whole question also works." }
+      window_hours: { from: window_hours, how: "Hours ahead, if given." }
+    output:
+      location: { path: location }
+      risk_score: { path: risk_score }
+      risk_level: { path: risk_level }
+      peak_gust_kmh: { path: peak_gust_kmh }
+      precipitation_mm: { path: precipitation_mm }
+      window: { path: window }
+
+semantics:
+  signal_mapping:
+    label_field: risk_level
+    reason_field: answer
+    confidence_field: confidence
+  supported_intents: [STORM_ALERT_GENERAL]

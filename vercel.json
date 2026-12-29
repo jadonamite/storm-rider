@@ -1,0 +1,10 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "outputDirectory": "site",
+  "functions": { "api/storm.js": { "maxDuration": 60 } },
+  "rewrites": [
+    { "source": "/v1/storm", "destination": "/api/storm?route=" },
+    { "source": "/v1/storm/:path*", "destination": "/api/storm?route=:path*" }
+  ]
+}
