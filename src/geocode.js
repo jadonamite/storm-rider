@@ -42,7 +42,7 @@ function qualifierScore(hit, quals) {
   return s;
 }
 
-export async function geocode(text) {
+async function geocodeOnce(text) {
   const raw = String(text || "").trim();
   if (!raw) return null;
   const c = parseCoords(raw);
@@ -90,5 +90,24 @@ export async function geocode(text) {
       };
     }
   } catch { /* no result */ }
+  return null;
+}
+
+// Warning-zone names such as "Western And Central Hillsborough area of New Hampshire": the plain
+// name first, then the name without compass words and "area of", then as a county.
+const ZONE_WORDS = /\b(?:north|south|east|west|northern|southern|eastern|western|central|coastal|inland|interior|upper|lower|northeast|northwest|southeast|southwest|northeastern|northwestern|southeastern|southwestern|mountains?|lowlands?|and|of|the)\b/gi;
+
+export async function geocode(text) {
+  const raw = String(text || "").trim();
+  const first = await geocodeOnce(raw);
+  if (first) return first;
+  const m = raw.match(/^(.*?)\s+(?:area|zone|region|portion|part)s?\s+of\s+(.+)$/i);
+  const core = (m ? m[1] : raw).replace(ZONE_WORDS, " ").replace(/\s+/g, " ").trim();
+  const where = m ? m[2].trim() : "";
+  for (const t of [where ? `${core} County, ${where}` : null, where ? `${core}, ${where}` : null, core !== raw ? core : null]) {
+    if (!t) continue;
+    const hit = await geocodeOnce(t);
+    if (hit) return { ...hit, name: `${raw} (${hit.name})` };
+  }
   return null;
 }
