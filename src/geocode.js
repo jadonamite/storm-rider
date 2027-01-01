@@ -13,6 +13,10 @@ const US_STATES = {
   tx: "texas", ut: "utah", vt: "vermont", va: "virginia", wa: "washington", wv: "west virginia", wi: "wisconsin",
   wy: "wyoming", dc: "district of columbia", pr: "puerto rico",
 };
+const AU_STATES = {
+  nsw: "new south wales", vic: "victoria", qld: "queensland", sa: "south australia", tas: "tasmania",
+  act: "australian capital territory", nt: "northern territory", wa: "western australia",
+};
 const ALIASES = { usa: "united states", us: "united states", uk: "united kingdom", uae: "united arab emirates" };
 
 async function getJson(url, ms = 8000) {
@@ -32,12 +36,16 @@ function parseCoords(text) {
   return { name: `${lat.toFixed(3)}, ${lon.toFixed(3)}`, lat, lon, country_code: null, admin1: null, source: "coordinates" };
 }
 
-function qualifierScore(hit, quals) {
+export function qualifierScore(hit, quals) {
   let s = 0;
   const fields = [hit.admin1, hit.admin2, hit.admin3, hit.country, hit.country_code].map(fold);
   for (const q0 of quals) {
-    const q = ALIASES[q0] || US_STATES[q0] || q0;
-    if (fields.some((f) => f && (f === q || f.includes(q) || q.includes(f)))) s += 1;
+    // An abbreviation can mean a US state or an Australian one ("WA"), so both are tried.
+    const names = [ALIASES[q0], US_STATES[q0], AU_STATES[q0]].filter(Boolean);
+    if (!names.length) names.push(q0);
+    // Short codes such as "us" must match exactly: as substrings they hit "australia".
+    const same = (f, q) => f === q || (f.length > 3 && q.length > 3 && (f.includes(q) || q.includes(f)));
+    if (names.some((q) => fields.some((f) => f && same(f, q)))) s += 1;
   }
   return s;
 }

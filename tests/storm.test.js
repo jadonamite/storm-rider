@@ -1,3 +1,4 @@
+import { qualifierScore } from "../src/geocode.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -33,4 +34,13 @@ test("matches Bureau warnings to the district and skips cancellations", async ()
   assert.equal(readCap(cap, codes, from, to)[0].weight, 0.8);
   assert.equal(readCap(cap, ["NSW_PW001"], from, to).length, 0);
   assert.equal(readCap(cap, codes, new Date("2026-12-31T12:00:00Z"), to).length, 0);
+});
+
+test("matches a state qualifier without catching short country codes", () => {
+  const albanyUs = { admin1: "New York", country: "United States", country_code: "US" };
+  const albanyAu = { admin1: "Western Australia", country: "Australia", country_code: "AU" };
+  for (const q of ["western australia", "wa"]) assert.equal(qualifierScore(albanyAu, [q]), 1);
+  assert.equal(qualifierScore(albanyUs, ["western australia"]), 0);
+  assert.equal(qualifierScore({ admin1: "Saskatchewan", country: "Canada", country_code: "CA" }, ["sa"]), 0);
+  assert.equal(qualifierScore({ admin1: "South Australia", country: "Australia", country_code: "AU" }, ["sa"]), 1);
 });
