@@ -1,4 +1,6 @@
-// Official warnings near a place: US National Weather Service, MeteoAlarm (European met services), GDACS.
+// Official warnings near a place: US National Weather Service, MeteoAlarm (European met services),
+// Australia's Bureau of Meteorology, GDACS.
+import { bom } from "./bom.js";
 
 const UA = { "user-agent": "storm-rider/1.0 (weather miner)", accept: "application/geo+json, application/json, */*" };
 const fold = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
@@ -94,6 +96,7 @@ export async function warnings(place, from, to) {
   const jobs = [["GDACS", () => gdacs(place)]];
   if (NWS_AREAS.has(place.country_code)) jobs.push(["NWS", () => nws(place, from, to)]);
   if (METEOALARM[place.country_code]) jobs.push(["MeteoAlarm", () => meteoalarm(place, from, to)]);
+  if (place.country_code === "AU") jobs.push(["BoM", () => bom(place, from, to)]);
   const res = await Promise.allSettled(jobs.map(([, f]) => f()));
   const list = [], read = [], failed = [];
   res.forEach((r, i) => {

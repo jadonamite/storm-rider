@@ -87,10 +87,10 @@ export async function stormAlert({ location, window_hours, query }, now = new Da
     model: fc.model,
     model_cycle: fc.cycle,
     forecast_steps: fc.steps,
-    method: `Risk is the largest of four parts, each 0 to 1: wind ((peak gust - 30) / 90 km/h), rain (window total / 100 mm or wettest 3 hours / 40 mm), thunder (0.3 + 0.1 per 3-hour step with CAPE of at least 1000 J/kg and 1 mm of rain) and the strongest official warning (NWS Extreme 1, Severe 0.8, Moderate 0.55; MeteoAlarm red 0.9, orange 0.7, yellow 0.45; GDACS red 0.95, orange 0.75, green 0.4). Grades: low below 0.25, moderate below 0.5, high below 0.75, severe from 0.75. Peak gust is the larger of the GFS surface gust and ${GUST_FACTOR} times the 10 m wind.`,
+    method: `Risk is the largest of four parts, each 0 to 1: wind ((peak gust - 30) / 90 km/h), rain (window total / 100 mm or wettest 3 hours / 40 mm), thunder (0.3 + 0.1 per 3-hour step with CAPE of at least 1000 J/kg and 1 mm of rain) and the strongest official warning (NWS Extreme 1, Severe 0.8, Moderate 0.55; MeteoAlarm red 0.9, orange 0.7, yellow 0.45; Bureau of Meteorology cyclone 0.95, severe warning 0.8, else by stated severity; GDACS red 0.95, orange 0.75, green 0.4). Grades: low below 0.25, moderate below 0.5, high below 0.75, severe from 0.75. Peak gust is the larger of the GFS surface gust and ${GUST_FACTOR} times the 10 m wind.`,
     sources: [
       { name: "NOAA GFS 0.25 degree forecast via NOMADS", url: fc.source_url },
-      ...warns.read.map((r) => ({ name: r, url: { NWS: "https://api.weather.gov/alerts/active", MeteoAlarm: "https://feeds.meteoalarm.org", GDACS: "https://www.gdacs.org/xml/rss.xml" }[r] })),
+      ...warns.read.map((r) => ({ name: r, url: { NWS: "https://api.weather.gov/alerts/active", MeteoAlarm: "https://feeds.meteoalarm.org", BoM: "https://www.bom.gov.au/australia/warnings/", GDACS: "https://www.gdacs.org/xml/rss.xml" }[r] })),
       { name: place.source, url: null },
     ],
     as_of: now.toISOString(),

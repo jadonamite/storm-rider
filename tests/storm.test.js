@@ -21,3 +21,16 @@ test("reads place and window from a question", () => {
   assert.equal(readQuestion("Any storms expected in Lisbon tomorrow?").location, "Lisbon");
   assert.equal(readQuestion("storm risk near Makassar over the next 3 hours").hours, 3);
 });
+
+test("matches Bureau warnings to the district and skips cancellations", async () => {
+  const { areasAt, readCap } = await import("../src/bom.js");
+  const codes = areasAt(-27.47, 153.03);
+  assert.ok(codes.some((c) => c.startsWith("QLD_PW")) && codes.some((c) => c.startsWith("QLD_ME")));
+  const info = (headline) => `<info><event>Thunderstorm</event><severity>Unknown</severity><effective>2026-12-31T08:00:00+00:00</effective><expires>2026-12-31T11:00:00+00:00</expires><headline>${headline}</headline><area><areaDesc>Queensland</areaDesc><geocode><value>${codes[0]}</value></geocode></area></info>`;
+  const cap = `<alert><status>Actual</status><msgType>Update</msgType>${info("Severe Thunderstorm Warning")}${info("Cancellation of Severe Thunderstorm Warning")}</alert>`;
+  const from = new Date("2026-12-31T09:00:00Z"), to = new Date("2027-01-01T09:00:00Z");
+  assert.equal(readCap(cap, codes, from, to).length, 1);
+  assert.equal(readCap(cap, codes, from, to)[0].weight, 0.8);
+  assert.equal(readCap(cap, ["NSW_PW001"], from, to).length, 0);
+  assert.equal(readCap(cap, codes, new Date("2026-12-31T12:00:00Z"), to).length, 0);
+});

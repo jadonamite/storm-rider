@@ -2,7 +2,7 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
   "outputDirectory": "site",
-  "functions": { "api/storm.js": { "maxDuration": 60 } },
+  "functions": { "api/storm.js": { "maxDuration": 60, "includeFiles": "data/*.json" } },
   "rewrites": [
     { "source": "/v1/storm", "destination": "/api/storm?route=" },
     { "source": "/v1/storm/:path*", "destination": "/api/storm?route=:path*" }
